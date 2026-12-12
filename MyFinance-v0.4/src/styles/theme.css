@@ -1,0 +1,144 @@
+/* =====================================================================
+   MyFinance design system — "Calm Ledger"
+   Light mode only. Off-white, mint and sage with soft pastel accents.
+   ===================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #f6f9f7;
+  --surface: #ffffff;
+  --surface-soft: #f1f7f3;
+  --mint-50: #eef7f2;
+  --mint-100: #e1f1e8;
+  --sage-100: #e6eee9;
+  --sage-200: #d3e2d8;
+  --sage-300: #b7cfbf;
+
+  /* Text */
+  --ink: #1d2b25;
+  --ink-2: #47574f;
+  --muted: #7a8a82;
+  --faint: #a7b4ad;
+
+  /* Meaning */
+  --green: #2e8a66;        /* positive money */
+  --green-soft: #e3f3ea;
+  --red: #c25a4e;          /* expenses — used sparingly */
+  --red-soft: #fbecea;
+  --amber: #b9852c;
+  --amber-soft: #fbf3e2;
+  --blue: #4f7fa8;
+  --blue-soft: #e9f1f8;
+  --lilac: #8b78b8;
+  --lilac-soft: #f1eef8;
+
+  /* Lines & depth */
+  --line: #e5ece8;
+  --line-strong: #d6e0da;
+  --shadow-sm: 0 1px 2px rgba(29, 43, 37, 0.04);
+  --shadow: 0 1px 2px rgba(29, 43, 37, 0.04), 0 6px 20px rgba(29, 43, 37, 0.05);
+  --shadow-lg: 0 10px 40px rgba(29, 43, 37, 0.12);
+
+  /* Shape */
+  --r-sm: 10px;
+  --r: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Rhythm */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  /* Type */
+  --font: 'Manrope Variable', 'Noto Sans Gujarati', 'Shruti', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13.5px;
+  --fs: 15px;
+  --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+  --fs-hero: 34px;
+
+  --nav-h: 68px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--fs);
+  line-height: 1.45;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: contain;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+a {
+  color: var(--green);
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
