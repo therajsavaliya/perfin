@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // VITE_* for manual setup; NEXT_PUBLIC_* are filled in automatically by
+  // Vercel's Supabase integration. Only public (anon) values use these names.
+  envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   plugins: [
     react(),
     VitePWA({
