@@ -1,4 +1,5 @@
 # MyFinance
+Live app: deployed by Vercel from the MyFinance-v0.4 folder.
 
 A calm, private, mobile-first personal finance app: React + TypeScript + Vite (installable PWA), hosted on Vercel.
 
