@@ -1,11 +1,12 @@
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, Leaf, Plus, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, CalendarPlus, ClipboardList, Leaf, Plus, Settings as SettingsIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { DailyBars, Donut, ProgressBar } from '../components/charts';
 import { Card, catName, EmptyState, Money, monthName, TxnRow } from '../components/common';
 import { categoryTone } from '../components/icons';
 import { useFinance } from '../data/store';
 import { useI18n } from '../i18n';
-import { daysBetween, today } from '../lib/dates';
+import { addDays, daysBetween, today } from '../lib/dates';
+import { openPlans, plannedTotal } from '../lib/planned';
 import { dashboardSummary } from '../lib/finance';
 import { formatPaise } from '../lib/money';
 
@@ -16,9 +17,10 @@ export function Home({ onQuickAdd }: { onQuickAdd: () => void }) {
   const s = dashboardSummary(data, ref);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? t('goodMorning') : hour < 17 ? t('goodAfternoon') : t('goodEvening');
-  const accountCount = data.accounts.filter((a) => !a.deleted_at && !a.is_archived).length;
   const hasData = data.transactions.length > 0;
   const monthLabel = monthName(ref, lang);
+  const plans = openPlans(data, ref);
+  const planned30 = plannedTotal(data, ref, addDays(ref, 30));
 
   const topCats = s.categories.slice(0, 5);
   const restAmount = s.categories.slice(5).reduce((x, c) => x + c.amount, 0);
@@ -43,17 +45,8 @@ export function Home({ onQuickAdd }: { onQuickAdd: () => void }) {
       </header>
 
       <section className="hero">
-        <p className="hero-label">{t('totalBalance')}</p>
-        <p className="hero-amount num">{formatPaise(s.totalBalance)}</p>
-        <p className="hero-sub">
-          {accountCount === 1 ? t('acrossAccount') : t('acrossAccounts', { n: accountCount })}
-          {(s.borrowedOutstanding > 0 || s.lentOutstanding > 0) && (
-            <>
-              {' · '}
-              {t('netWorth')} <b className="num">{formatPaise(s.netWorth)}</b>
-            </>
-          )}
-        </p>
+        <p className="hero-label">{t('spentThisMonth')} · {monthLabel}</p>
+        <p className="hero-amount num">{formatPaise(s.month.expense)}</p>
         <div className="hero-month">
           <div>
             <span className="dot in" />
@@ -62,8 +55,8 @@ export function Home({ onQuickAdd }: { onQuickAdd: () => void }) {
           </div>
           <div>
             <span className="dot out" />
-            <span>{t('expenses')}</span>
-            <b className="num">{formatPaise(s.month.expense)}</b>
+            <span>{t('todaySpent')}</span>
+            <b className="num">{formatPaise(s.todayExpense)}</b>
           </div>
           <div>
             <span className="dot net" />
@@ -71,7 +64,6 @@ export function Home({ onQuickAdd }: { onQuickAdd: () => void }) {
             <b className={`num ${s.month.net < 0 ? 'neg' : ''}`}>{formatPaise(s.month.net, { showPlus: true })}</b>
           </div>
         </div>
-        <p className="hero-foot">{t('thisMonth')} · {monthLabel}</p>
       </section>
 
       {!hasData ? (
@@ -90,10 +82,12 @@ export function Home({ onQuickAdd }: { onQuickAdd: () => void }) {
       ) : (
         <>
           <div className="tiles">
-            <div className="tile">
-              <p className="tile-label">{t('todaySpent')}</p>
-              <p className="tile-value num">{formatPaise(s.todayExpense)}</p>
-            </div>
+            <Link to="/planned" className="tile">
+              <p className="tile-label">
+                <ClipboardList size={14} /> {t('plannedNext30')}
+              </p>
+              <p className="tile-value num">{formatPaise(planned30)}</p>
+            </Link>
             <Link to="/loans" className="tile">
               <p className="tile-label">
                 <ArrowDownLeft size={14} /> {t('youOwe')}
@@ -157,6 +151,39 @@ export function Home({ onQuickAdd }: { onQuickAdd: () => void }) {
                       <div className="budget-foot num">
                         {formatPaise(b.spent)} / {formatPaise(b.budget.amount_paise)}
                       </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          <Card
+            title={t('plannedTitle')}
+            action={
+              <Link to="/planned" className="card-link">
+                {plans.length ? t('seeAll') : t('addPlan')}
+              </Link>
+            }
+          >
+            {plans.length === 0 ? (
+              <Link to="/planned?add=1" className="plan-empty">
+                <CalendarPlus size={18} /> {t('noPlans')}
+              </Link>
+            ) : (
+              <ul className="upcoming">
+                {plans.slice(0, 3).map(({ plan, daysToDue }) => {
+                  const when = daysToDue < 0 ? t('daysOverdue', { n: -daysToDue }) : daysToDue === 0 ? t('dueToday') : daysToDue === 1 ? t('dueTomorrow') : t('dueIn', { n: daysToDue });
+                  return (
+                    <li key={plan.id}>
+                      <span className="up-icon plan">
+                        <ClipboardList size={18} strokeWidth={1.8} />
+                      </span>
+                      <div className="txn-main">
+                        <div className="txn-title">{plan.title}</div>
+                        <div className={`txn-sub ${daysToDue < 0 ? 'neg' : ''}`}>{when}</div>
+                      </div>
+                      <Money paise={plan.amount_paise} />
                     </li>
                   );
                 })}
