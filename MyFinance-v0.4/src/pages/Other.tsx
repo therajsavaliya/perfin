@@ -1,7 +1,10 @@
-import { ArrowLeft, Bot, ChevronRight, ClipboardList, Cloud, Hourglass, ReceiptText, Tags } from 'lucide-react';
+import { ArrowLeft, Bot, ChevronRight, ClipboardList, Cloud, ReceiptText, Search, Tags, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Card, EmptyState, TxnRow, useRelativeDate } from '../components/common';
+import { Card, EmptyState, TxnRow, useRelativeDate, useToast } from '../components/common';
+import { EditEntry } from '../components/QuickAdd';
+import { searchEntries } from '../lib/entries';
+import type { Transaction } from '../lib/types';
 import { useFinance } from '../data/store';
 import { useI18n, type TKey } from '../i18n';
 
@@ -9,11 +12,13 @@ export function Activity() {
   const { t } = useI18n();
   const { data } = useFinance();
   const rel = useRelativeDate();
-  const sorted = data.transactions
-    .filter((x) => !x.deleted_at)
-    .slice()
+  const toast = useToast();
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<Transaction | null>(null);
+  const searching = query.trim().length > 0;
+  const sorted = searchEntries(data, query)
     .sort((a, b) => (a.occurred_on === b.occurred_on ? b.created_at.localeCompare(a.created_at) : b.occurred_on.localeCompare(a.occurred_on)))
-    .slice(0, 150);
+    .slice(0, searching ? 500 : 200);
   const groups = new Map<string, typeof sorted>();
   for (const tx of sorted) groups.set(tx.occurred_on, [...(groups.get(tx.occurred_on) ?? []), tx]);
   return (
@@ -21,24 +26,32 @@ export function Activity() {
       <header className="top">
         <h1 className="top-title">{t('activityTitle')}</h1>
       </header>
-      <p className="note">
-        <Hourglass size={14} /> {t('comingTitle', { n: 2 })}: {t('comingActivity')}
-      </p>
+      <label className="search-box">
+        <Search size={18} />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('searchPh')} aria-label={t('search')} />
+        {searching && (
+          <button type="button" className="icon-btn small-btn" onClick={() => setQuery('')} aria-label={t('clear')}>
+            <X size={16} />
+          </button>
+        )}
+      </label>
+      {searching ? <p className="note">{t('searchCount', { n: sorted.length })}</p> : <p className="note">{t('tapToEdit')}</p>}
       {sorted.length === 0 ? (
         <Card>
-          <EmptyState icon={<ReceiptText size={28} strokeWidth={1.5} />} title={t('noActivity')} />
+          <EmptyState icon={<ReceiptText size={28} strokeWidth={1.5} />} title={searching ? t('noMatches') : t('noActivity')} />
         </Card>
       ) : (
         [...groups.entries()].map(([date, txns]) => (
           <Card key={date} title={rel(date)}>
             <ul className="txn-list">
               {txns.map((tx) => (
-                <TxnRow key={tx.id} txn={tx} data={data} />
+                <TxnRow key={tx.id} txn={tx} data={data} onOpen={setEditing} />
               ))}
             </ul>
           </Card>
         ))
       )}
+      <EditEntry txn={editing} onClose={() => setEditing(null)} onSaved={toast} />
     </div>
   );
 }
@@ -60,7 +73,7 @@ function Coming({ titleKey, n, bodyKey, icon }: { titleKey: TKey; n: number; bod
 export const Assistant = () => <Coming titleKey="navAssistant" n={5} bodyKey="comingAssistant" icon={<Bot size={28} strokeWidth={1.5} />} />;
 
 export function Settings() {
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const { mode, email, sync, syncNow, signOut } = useFinance();
   const [confirmOut, setConfirmOut] = useState(false);
   const [persisted, setPersisted] = useState(false);
@@ -84,16 +97,6 @@ export function Settings() {
         <h1 className="top-title">{t('settings')}</h1>
         <span style={{ width: 40 }} />
       </header>
-      <Card title={t('language')}>
-        <div className="segmented">
-          <button aria-selected={lang === 'en'} className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
-            {t('english')}
-          </button>
-          <button aria-selected={lang === 'gu'} className={lang === 'gu' ? 'on' : ''} onClick={() => setLang('gu')}>
-            {t('gujarati')}
-          </button>
-        </div>
-      </Card>
       <Card>
         <ul className="settings-links">
           <li>
@@ -138,7 +141,7 @@ export function Settings() {
       </Card>
       )}
       <p className="center muted small">
-        {t('appName')} · {t('version')} 0.5
+        {t('appName')} · {t('version')} 0.6
       </p>
     </div>
   );
