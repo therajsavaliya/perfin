@@ -15,10 +15,13 @@ export function Activity() {
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [limit, setLimit] = useState(200);
   const searching = query.trim().length > 0;
-  const sorted = searchEntries(data, query)
+  const all = searchEntries(data, query)
     .sort((a, b) => (a.occurred_on === b.occurred_on ? b.created_at.localeCompare(a.created_at) : b.occurred_on.localeCompare(a.occurred_on)))
-    .slice(0, searching ? 500 : 200);
+    ;
+  const sorted = searching ? all : all.slice(0, limit);
+  const hidden = all.length - sorted.length;
   const groups = new Map<string, typeof sorted>();
   for (const tx of sorted) groups.set(tx.occurred_on, [...(groups.get(tx.occurred_on) ?? []), tx]);
   return (
@@ -35,7 +38,7 @@ export function Activity() {
           </button>
         )}
       </label>
-      {searching ? <p className="note">{t('searchCount', { n: sorted.length })}</p> : <p className="note">{t('tapToEdit')}</p>}
+      {searching ? <p className="note">{t('searchCount', { n: all.length })}</p> : <p className="note">{t('tapToEdit')}</p>}
       {sorted.length === 0 ? (
         <Card>
           <EmptyState icon={<ReceiptText size={28} strokeWidth={1.5} />} title={searching ? t('noMatches') : t('noActivity')} />
@@ -50,6 +53,11 @@ export function Activity() {
             </ul>
           </Card>
         ))
+      )}
+      {hidden > 0 && (
+        <button type="button" className="btn btn-soft btn-block" onClick={() => setLimit((l) => l + 300)}>
+          {t('showOlder', { n: hidden })}
+        </button>
       )}
       <EditEntry txn={editing} onClose={() => setEditing(null)} onSaved={toast} />
     </div>
