@@ -100,6 +100,23 @@ const en = {
   loadError: 'Could not load your data.',
   retry: 'Try again',
   offline: 'You are offline',
+  whatFor: 'What for? (optional)',
+  whatForPh: 'Type or speak — English or ગુજરાતી',
+  speak: 'Speak',
+  editEntry: 'Edit entry',
+  entryUpdated: 'Entry updated',
+  saveChanges: 'Save changes',
+  deleteEntry: 'Delete this entry',
+  confirmDeleteEntry: 'Delete this entry? Your totals will update.',
+  entryDeleted: 'Entry deleted',
+  paidWith: 'Paid with',
+  receivedIn: 'Received in',
+  search: 'Search',
+  searchPh: 'Search: word, amount or date',
+  clear: 'Clear',
+  searchCount: 'Found: {n}',
+  noMatches: 'Nothing found',
+  tapToEdit: 'Tap an entry to edit or delete it.',
   spentThisMonth: 'Spent this month',
   plannedTitle: 'Planned expenses',
   plannedNext30: 'Next 30 days',
@@ -399,6 +416,23 @@ const gu: Record<TKey, string> = {
   loadError: 'તમારો ડેટા લોડ ન થયો.',
   retry: 'ફરી પ્રયાસ કરો',
   offline: 'તમે ઑફલાઇન છો',
+  whatFor: 'શેના માટે? (વૈકલ્પિક)',
+  whatForPh: 'લખો કે બોલો',
+  speak: 'બોલો',
+  editEntry: 'એન્ટ્રીમાં ફેરફાર',
+  entryUpdated: 'એન્ટ્રી સુધારાઈ',
+  saveChanges: 'ફેરફાર સાચવો',
+  deleteEntry: 'આ એન્ટ્રી કાઢી નાખો',
+  confirmDeleteEntry: 'આ એન્ટ્રી કાઢી નાખવી છે? તમારા કુલ આંકડા સુધરી જશે.',
+  entryDeleted: 'એન્ટ્રી કાઢી નાખી',
+  paidWith: 'શેનાથી ચૂકવ્યા',
+  receivedIn: 'શેમાં મળ્યા',
+  search: 'શોધો',
+  searchPh: 'શોધો: શબ્દ, રકમ કે તારીખ',
+  clear: 'સાફ કરો',
+  searchCount: '{n} એન્ટ્રી મળી',
+  noMatches: 'કંઈ મળ્યું નહીં',
+  tapToEdit: 'ફેરફાર કે કાઢવા માટે એન્ટ્રી પર દબાવો.',
   spentThisMonth: 'આ મહિનાનો ખર્ચ',
   plannedTitle: 'આયોજિત ખર્ચ',
   plannedNext30: 'આગામી 30 દિવસ',
@@ -617,12 +651,15 @@ interface I18n {
 const Ctx = createContext<I18n | null>(null);
 const STORAGE_KEY = 'myfinance.lang';
 
+// v0.6: the app screens are English only. Gujarati is used only when you
+// type or speak an entry (phone keyboard / voice typing).
 function readLang(): Lang {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'gu' ? 'gu' : 'en';
+    localStorage.removeItem(STORAGE_KEY);
   } catch {
-    return 'en';
+    /* ignore */
   }
+  return 'en';
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
