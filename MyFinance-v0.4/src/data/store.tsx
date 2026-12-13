@@ -21,6 +21,8 @@ import {
 } from '../lib/loans';
 import { moveCategory as moveCategoryOp, removeCategory as removeCategoryOp, saveCategory as saveCategoryOp, type CategoryInput } from '../lib/categories';
 import { deletePlanned as deletePlannedOp, markPlannedPaid as markPlannedPaidOp, savePlanned as savePlannedOp, type PlannedInput } from '../lib/planned';
+import { deleteEntry as deleteEntryOp, ensureCashUpi, updateEntry as updateEntryOp, type EntryEdit } from '../lib/entries';
+import { today } from '../lib/dates';
 import { supabase } from '../lib/supabase';
 import type { FinanceData, ISODate, Transaction, TxnSource, TxnType } from '../lib/types';
 import { importPhoneData, loadFromCloud, SyncRejected, uploadChanges } from './cloud';
@@ -70,6 +72,8 @@ interface Store {
   saveCategory: (input: CategoryInput) => Promise<void>;
   removeCategory: (id: string) => Promise<void>;
   moveCategory: (id: string, dir: -1 | 1) => Promise<void>;
+  updateEntry: (e: EntryEdit) => Promise<void>;
+  deleteEntry: (id: string) => Promise<void>;
 }
 
 const EMPTY: FinanceData = withAllFields({});
@@ -81,6 +85,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [data, setData] = useState<FinanceData>(EMPTY);
   const [error, setError] = useState<string | null>(null);
+  const [freshFor, setFreshFor] = useState<string | null>(null);
   const [sync, setSync] = useState<Store['sync']>({ state: 'synced', pending: 0, message: null });
 
   const uidRef = useRef<string | null>(null);
@@ -191,6 +196,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           await deviceCache.saveData(uid, merged);
         });
         setStatus('ready');
+        setFreshFor(uid);
         void requestPersistentStorage();
         void flush();
       } catch (e) {
@@ -216,6 +222,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         uidRef.current = PHONE_USER;
         show(d);
         setStatus('ready');
+        setFreshFor(PHONE_USER);
         void requestPersistentStorage();
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -310,6 +317,14 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   );
   const saveCategory = useCallback((i: CategoryInput) => commit((d) => saveCategoryOp(d, i)), [commit]);
   const removeCategory = useCallback((id: string) => commit((d) => removeCategoryOp(d, id)), [commit]);
+  const updateEntry = useCallback((e: EntryEdit) => commit((d) => updateEntryOp(d, e)), [commit]);
+  const deleteEntry = useCallback((id: string) => commit((d) => deleteEntryOp(d, id)), [commit]);
+  // Once the latest data is in, make sure Cash and UPI accounts exist.
+  useEffect(() => {
+    if (!freshFor || freshFor !== uidRef.current) return;
+    setFreshFor(null);
+    void commit((d) => ensureCashUpi(d, today())).catch(() => undefined);
+  }, [freshFor, commit]);
   const moveCategory = useCallback((id: string, dir: -1 | 1) => commit((d) => moveCategoryOp(d, id, dir)), [commit]);
 
   const reload = useCallback(async () => {
@@ -333,10 +348,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       mode: MODE, status, email: session?.user.email ?? null, data, error, sync,
       reload, syncNow: flush, signOut, finishRecovery,
       addTransaction, saveLoan, deleteLoan, saveRepayment, deleteRepayment,
-      savePlanned, deletePlanned, markPlannedPaid, saveCategory, removeCategory, moveCategory,
+      savePlanned, deletePlanned, markPlannedPaid, saveCategory, removeCategory, moveCategory, updateEntry, deleteEntry,
     }),
     [status, session, data, error, sync, reload, flush, signOut, finishRecovery, addTransaction, saveLoan, deleteLoan, saveRepayment, deleteRepayment,
-      savePlanned, deletePlanned, markPlannedPaid, saveCategory, removeCategory, moveCategory],
+      savePlanned, deletePlanned, markPlannedPaid, saveCategory, removeCategory, moveCategory, updateEntry, deleteEntry],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
