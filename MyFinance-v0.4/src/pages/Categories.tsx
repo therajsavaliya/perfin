@@ -49,7 +49,6 @@ export function Categories() {
               <CategoryIcon cat={c} size={38} />
               <div className="txn-main">
                 <div className="txn-title">{catName(c, lang)}</div>
-                {lang === 'gu' ? <div className="txn-sub">{c.name}</div> : c.name_gu && <div className="txn-sub">{c.name_gu}</div>}
               </div>
               <button className="icon-btn small-btn" aria-label={t('moveUp')} disabled={i === 0} onClick={() => void moveCategory(c.id, -1)}>
                 <ChevronUp size={18} />
@@ -100,7 +99,7 @@ function CategoryForm({ cat, kind, onDone }: { cat?: Category; kind: CategoryKin
   const { t } = useI18n();
   const { saveCategory } = useFinance();
   const [name, setName] = useState(cat?.name ?? '');
-  const [nameGu, setNameGu] = useState(cat?.name_gu ?? '');
+  const nameGu = cat?.name_gu ?? '';
   const [icon, setIcon] = useState(cat?.icon ?? 'other');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,10 +127,6 @@ function CategoryForm({ cat, kind, onDone }: { cat?: Category; kind: CategoryKin
       <label className="field">
         <span>{t('catNameEn')}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Mobile recharge" />
-      </label>
-      <label className="field">
-        <span>{t('catNameGu')}</span>
-        <input value={nameGu} onChange={(e) => setNameGu(e.target.value)} maxLength={60} lang="gu" placeholder="દા.ત. મોબાઇલ રિચાર્જ" />
       </label>
       <div className="field-label">{t('icon')}</div>
       <div className="icon-grid" role="radiogroup" aria-label={t('icon')}>
