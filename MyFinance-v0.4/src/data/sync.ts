@@ -6,7 +6,7 @@
 import type { FinanceData } from '../lib/types';
 
 /** Tables the app writes to, in the order the database needs them. */
-export const SYNC_TABLES = ['accounts', 'categories', 'people', 'loans', 'transactions'] as const;
+export const SYNC_TABLES = ['accounts', 'categories', 'people', 'loans', 'transactions', 'planned_expenses'] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 
 type Row = { id: string };
@@ -52,7 +52,8 @@ export function overlay(base: FinanceData, pending: ChangeSet): FinanceData {
     const merged = (base[t] as Row[]).map((r) => byId.get(r.id) ?? r);
     const existing = new Set((base[t] as Row[]).map((r) => r.id));
     for (const r of rows) if (!existing.has(r.id)) merged.unshift(r);
-    (out as Record<string, unknown>)[t] = merged.filter((r) => !(r as { deleted_at?: string | null }).deleted_at);
+    // Removed rows stay (marked deleted_at); every screen already skips them.
+    (out as Record<string, unknown>)[t] = merged;
   }
   return out;
 }

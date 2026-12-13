@@ -4,14 +4,13 @@ import type { FinanceData, Transaction } from '../lib/types';
 import type { ChangeSet } from './sync';
 
 /** Supabase returns at most 1000 rows per request, so read in pages. */
-async function fetchAll<T>(sb: SupabaseClient, table: string, order: string): Promise<T[]> {
+async function fetchAll<T>(sb: SupabaseClient, table: string, order: string, includeDeleted = false): Promise<T[]> {
   const page = 1000;
   const out: T[] = [];
   for (let from = 0; ; from += page) {
-    const { data, error } = await sb
-      .from(table)
-      .select('*')
-      .is('deleted_at', null)
+    let q = sb.from(table).select('*');
+    if (!includeDeleted) q = q.is('deleted_at', null);
+    const { data, error } = await q
       .order(order, { ascending: false })
       .order('id')
       .range(from, from + page - 1);
@@ -33,15 +32,18 @@ export async function loadFromCloud(sb: SupabaseClient): Promise<FinanceData> {
   // First sign-in: creates the starting Cash account (₹0) and the standard categories. Safe to repeat.
   const { error: bootErr } = await sb.rpc('bootstrap_user');
   if (bootErr) throw bootErr;
-  const [profile, accounts, categories, people, loans, transactions, budgets, recurring] = await Promise.all([
+  const [profile, accounts, categories, people, loans, transactions, budgets, recurring, planned] = await Promise.all([
     sb.from('profiles').select('*').maybeSingle(),
     fetchAll<FinanceData['accounts'][number]>(sb, 'accounts', 'created_at'),
-    fetchAll<FinanceData['categories'][number]>(sb, 'categories', 'created_at'),
+    // Removed categories are loaded too, so old transactions still show their name.
+    fetchAll<FinanceData['categories'][number]>(sb, 'categories', 'created_at', true),
     fetchAll<FinanceData['people'][number]>(sb, 'people', 'created_at'),
     fetchAll<FinanceData['loans'][number]>(sb, 'loans', 'created_at'),
     fetchAll<Transaction>(sb, 'transactions', 'occurred_on'),
     fetchAll<FinanceData['budgets'][number]>(sb, 'budgets', 'month'),
     fetchAll<FinanceData['recurring'][number]>(sb, 'recurring_rules', 'next_due_on'),
+    // Older databases may not have this table yet (migration 0003) — treat as empty.
+    fetchAll<FinanceData['planned_expenses'][number]>(sb, 'planned_expenses', 'due_on').catch(() => []),
   ]);
   if (profile.error) throw profile.error;
   return {
@@ -53,6 +55,7 @@ export async function loadFromCloud(sb: SupabaseClient): Promise<FinanceData> {
     transactions: num(transactions, ['amount_paise']),
     budgets: num(budgets, ['amount_paise']),
     recurring: num(recurring, ['amount_paise']),
+    planned_expenses: num(planned, ['amount_paise']),
   };
 }
 
