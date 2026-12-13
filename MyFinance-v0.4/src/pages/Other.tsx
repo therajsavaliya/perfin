@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, ChartPie, Cloud, Hourglass, ReceiptText } from 'lucide-react';
+import { ArrowLeft, Bot, ChevronRight, ClipboardList, Cloud, Hourglass, ReceiptText, Tags } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Card, EmptyState, TxnRow, useRelativeDate } from '../components/common';
@@ -57,7 +57,6 @@ function Coming({ titleKey, n, bodyKey, icon }: { titleKey: TKey; n: number; bod
   );
 }
 
-export const Insights = () => <Coming titleKey="navInsights" n={5} bodyKey="comingInsights" icon={<ChartPie size={28} strokeWidth={1.5} />} />;
 export const Assistant = () => <Coming titleKey="navAssistant" n={5} bodyKey="comingAssistant" icon={<Bot size={28} strokeWidth={1.5} />} />;
 
 export function Settings() {
@@ -95,6 +94,20 @@ export function Settings() {
           </button>
         </div>
       </Card>
+      <Card>
+        <ul className="settings-links">
+          <li>
+            <Link to="/settings/categories">
+              <Tags size={18} /> <span>{t('manageCategories')}</span> <ChevronRight size={18} className="muted" />
+            </Link>
+          </li>
+          <li>
+            <Link to="/planned">
+              <ClipboardList size={18} /> <span>{t('plannedTitle')}</span> <ChevronRight size={18} className="muted" />
+            </Link>
+          </li>
+        </ul>
+      </Card>
       <Card title={<span className="title-icon"><Cloud size={16} /> {t('dataTitle')}</span>}>
         <p className="small">{mode === 'phone' ? t('dataPhone') : t('dataCloud')}</p>
         {persisted && <p className="small muted" style={{ marginTop: 6 }}>{t('dataProtected')}</p>}
@@ -125,7 +138,7 @@ export function Settings() {
       </Card>
       )}
       <p className="center muted small">
-        {t('appName')} · {t('version')} 0.4
+        {t('appName')} · {t('version')} 0.5
       </p>
     </div>
   );
