@@ -482,3 +482,21 @@ main {
 .icon-pick { display: grid; place-items: center; height: 52px; border-radius: 14px; border: 1px solid transparent; }
 .icon-pick.on { border-color: var(--green); background: var(--mint-50); }
 .brand-mark { background: #fff; }
+
+/* ---------- v0.6: Quick Add on Home, edit entries, search ---------- */
+.home-qa { padding-bottom: var(--s2); }
+.home-qa-title { font-size: var(--fs-md); font-weight: 700; margin-bottom: var(--s2); }
+.qa-footer.static { position: static; background: none; padding-bottom: var(--s2); }
+.qa-footer .btn-del { margin-top: var(--s2); color: var(--red); }
+.chip-acc { gap: 6px; }
+.txn-btn { width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.search-box { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--s3); padding: 0 12px; min-height: 48px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--muted); }
+.search-box input { flex: 1; border: 0; outline: 0; background: none; font-size: 16px; color: var(--ink); min-height: 44px; }
+.voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.voice-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--sage-300); background: var(--mint-50); color: var(--green); font-weight: 650; font-size: var(--fs-sm); }
+.voice-btn.on { background: var(--green); color: #fff; border-color: var(--green); animation: pulse 1.2s ease-in-out infinite; }
+.voice-lang { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-pill); overflow: hidden; }
+.voice-lang button { min-height: 36px; padding: 0 12px; font-size: var(--fs-xs); font-weight: 650; color: var(--muted); background: var(--surface); }
+.voice-lang button.on { background: var(--mint-100); color: var(--ink); }
+.voice .field-error { flex-basis: 100%; }
+@keyframes pulse { 50% { opacity: 0.75; } }
