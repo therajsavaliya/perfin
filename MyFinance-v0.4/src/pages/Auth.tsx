@@ -16,15 +16,6 @@ function Brand() {
   );
 }
 
-function LangSwitch() {
-  const { lang, setLang } = useI18n();
-  return (
-    <button className="lang-switch" onClick={() => setLang(lang === 'en' ? 'gu' : 'en')}>
-      {lang === 'en' ? 'ગુજરાતી' : 'English'}
-    </button>
-  );
-}
-
 type Mode = 'in' | 'up' | 'forgot';
 
 export function SignIn() {
@@ -67,7 +58,6 @@ export function SignIn() {
 
   return (
     <div className="auth">
-      <LangSwitch />
       <Brand />
       <form className="auth-card" onSubmit={submit}>
         <label className="field">
