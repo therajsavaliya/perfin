@@ -8,7 +8,10 @@ import { ToastContext } from './components/common';
 import { SetNewPassword, SignIn } from './pages/Auth';
 import { Home } from './pages/Home';
 import { LoanDetail, Loans, PersonDetail } from './pages/Loans';
-import { Activity, Assistant, Insights, Settings } from './pages/Other';
+import { Categories } from './pages/Categories';
+import { Insights } from './pages/Insights';
+import { Activity, Assistant, Settings } from './pages/Other';
+import { Planned } from './pages/Planned';
 
 function useOnline() {
   const [online, setOnline] = useState(navigator.onLine);
@@ -99,11 +102,13 @@ function Shell() {
           <Route path="/insights" element={<Insights />} />
           <Route path="/assistant" element={<Assistant />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/categories" element={<Categories />} />
+          <Route path="/planned" element={<Planned />} />
           <Route path="*" element={<Home onQuickAdd={openQA} />} />
         </Routes>
       </main>
 
-      <button className={`fab ${pathname.startsWith('/loans') ? 'fab-hidden' : ''}`} onClick={openQA} aria-label={t('quickAdd')}>
+      <button className={`fab ${/^\/(loans|planned|settings)/.test(pathname) ? 'fab-hidden' : ''}`} onClick={openQA} aria-label={t('quickAdd')}>
         <Plus size={26} strokeWidth={2.2} />
       </button>
 
