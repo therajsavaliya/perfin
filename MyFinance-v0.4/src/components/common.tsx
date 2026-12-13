@@ -43,7 +43,7 @@ export function Money({ paise, tone = 'neutral', plus, className = '' }: { paise
 
 const IN_TYPES = new Set(['income', 'borrow', 'lend_collection', 'adjustment_in']);
 
-export function TxnRow({ txn, data, showPerson = true }: { txn: Transaction; data: FinanceData; showPerson?: boolean }) {
+export function TxnRow({ txn, data, showPerson = true, onOpen }: { txn: Transaction; data: FinanceData; showPerson?: boolean; onOpen?: (t: Transaction) => void }) {
   const { lang, t } = useI18n();
   const rel = useRelativeDate();
   const cat = data.categories.find((c) => c.id === txn.category_id);
@@ -82,6 +82,10 @@ export function TxnRow({ txn, data, showPerson = true }: { txn: Transaction; dat
         <Link to={`/loans/${txn.loan_id}`} className="txn-link">
           {body}
         </Link>
+      ) : onOpen && (txn.type === 'income' || txn.type === 'expense') ? (
+        <button type="button" className="txn-link txn-btn" onClick={() => onOpen(txn)} aria-label={t('editEntry')}>
+          {body}
+        </button>
       ) : (
         body
       )}
