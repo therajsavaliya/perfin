@@ -9,7 +9,7 @@
 //   • Uploads are idempotent (same ids), so retries never duplicate.
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { createInitialData } from '../lib/defaults';
+import { createInitialData, withAllFields } from '../lib/defaults';
 import { newId, nowISO } from '../lib/ids';
 import {
   deleteLoan as deleteLoanOp,
@@ -19,6 +19,8 @@ import {
   type LoanInput,
   type RepaymentInput,
 } from '../lib/loans';
+import { moveCategory as moveCategoryOp, removeCategory as removeCategoryOp, saveCategory as saveCategoryOp, type CategoryInput } from '../lib/categories';
+import { deletePlanned as deletePlannedOp, markPlannedPaid as markPlannedPaidOp, savePlanned as savePlannedOp, type PlannedInput } from '../lib/planned';
 import { supabase } from '../lib/supabase';
 import type { FinanceData, ISODate, Transaction, TxnSource, TxnType } from '../lib/types';
 import { importPhoneData, loadFromCloud, SyncRejected, uploadChanges } from './cloud';
@@ -62,11 +64,15 @@ interface Store {
   deleteLoan: (loanId: string) => Promise<void>;
   saveRepayment: (input: RepaymentInput) => Promise<void>;
   deleteRepayment: (txnId: string) => Promise<void>;
+  savePlanned: (input: PlannedInput) => Promise<void>;
+  deletePlanned: (id: string) => Promise<void>;
+  markPlannedPaid: (id: string, pay: { account_id: string; occurred_on: ISODate; amount_paise: number }) => Promise<void>;
+  saveCategory: (input: CategoryInput) => Promise<void>;
+  removeCategory: (id: string) => Promise<void>;
+  moveCategory: (id: string, dir: -1 | 1) => Promise<void>;
 }
 
-const EMPTY: FinanceData = {
-  profile: null, accounts: [], categories: [], people: [], loans: [], transactions: [], budgets: [], recurring: [],
-};
+const EMPTY: FinanceData = withAllFields({});
 
 const Ctx = createContext<Store | null>(null);
 
@@ -166,7 +172,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       if (uidRef.current !== uid) return;
       outboxRef.current = outbox;
       if (cached) {
-        show(cached);
+        show(withAllFields(cached));
         setStatus('ready');
       } else {
         setStatus('loading');
@@ -179,7 +185,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         if (phone && (await importPhoneData(supabase!, phone))) await deviceCache.markPhoneImported(phone);
         const server = await loadFromCloud(supabase!);
         if (uidRef.current !== uid) return;
-        const merged = overlay(server, mergeChanges(outboxRef.current));
+        const merged = withAllFields(overlay(server, mergeChanges(outboxRef.current)));
         await enqueue(async () => {
           show(merged);
           await deviceCache.saveData(uid, merged);
@@ -204,11 +210,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     if (supabase) return;
     (async () => {
       try {
-        let d = await deviceCache.loadData(PHONE_USER);
-        if (!d) {
-          d = createInitialData();
-          await deviceCache.saveData(PHONE_USER, d);
-        }
+        const saved = await deviceCache.loadData(PHONE_USER);
+        let d = saved ? withAllFields(saved) : createInitialData();
+        if (!saved) await deviceCache.saveData(PHONE_USER, d);
         uidRef.current = PHONE_USER;
         show(d);
         setStatus('ready');
@@ -298,6 +302,15 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const deleteLoan = useCallback((id: string) => commit((d) => deleteLoanOp(d, id)), [commit]);
   const saveRepayment = useCallback((i: RepaymentInput) => commit((d) => saveRepaymentOp(d, i)), [commit]);
   const deleteRepayment = useCallback((id: string) => commit((d) => deleteRepaymentOp(d, id)), [commit]);
+  const savePlanned = useCallback((i: PlannedInput) => commit((d) => savePlannedOp(d, i)), [commit]);
+  const deletePlanned = useCallback((id: string) => commit((d) => deletePlannedOp(d, id)), [commit]);
+  const markPlannedPaid = useCallback(
+    (id: string, pay: { account_id: string; occurred_on: ISODate; amount_paise: number }) => commit((d) => markPlannedPaidOp(d, id, pay)),
+    [commit],
+  );
+  const saveCategory = useCallback((i: CategoryInput) => commit((d) => saveCategoryOp(d, i)), [commit]);
+  const removeCategory = useCallback((id: string) => commit((d) => removeCategoryOp(d, id)), [commit]);
+  const moveCategory = useCallback((id: string, dir: -1 | 1) => commit((d) => moveCategoryOp(d, id, dir)), [commit]);
 
   const reload = useCallback(async () => {
     if (uidRef.current) await loadUser(uidRef.current);
@@ -320,8 +333,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       mode: MODE, status, email: session?.user.email ?? null, data, error, sync,
       reload, syncNow: flush, signOut, finishRecovery,
       addTransaction, saveLoan, deleteLoan, saveRepayment, deleteRepayment,
+      savePlanned, deletePlanned, markPlannedPaid, saveCategory, removeCategory, moveCategory,
     }),
-    [status, session, data, error, sync, reload, flush, signOut, finishRecovery, addTransaction, saveLoan, deleteLoan, saveRepayment, deleteRepayment],
+    [status, session, data, error, sync, reload, flush, signOut, finishRecovery, addTransaction, saveLoan, deleteLoan, saveRepayment, deleteRepayment,
+      savePlanned, deletePlanned, markPlannedPaid, saveCategory, removeCategory, moveCategory],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
