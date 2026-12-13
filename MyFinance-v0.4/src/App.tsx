@@ -93,7 +93,7 @@ function Shell() {
       ) : null}
       <main>
         <Routes>
-          <Route path="/" element={<Home onQuickAdd={openQA} />} />
+          <Route path="/" element={<Home />} />
           <Route path="/activity" element={<Activity />} />
           <Route path="/loans" element={<Loans />} />
           <Route path="/loans/person/:personId" element={<PersonDetail />} />
@@ -104,11 +104,11 @@ function Shell() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/settings/categories" element={<Categories />} />
           <Route path="/planned" element={<Planned />} />
-          <Route path="*" element={<Home onQuickAdd={openQA} />} />
+          <Route path="*" element={<Home />} />
         </Routes>
       </main>
 
-      <button className={`fab ${/^\/(loans|planned|settings)/.test(pathname) ? 'fab-hidden' : ''}`} onClick={openQA} aria-label={t('quickAdd')}>
+      <button className={`fab ${pathname === '/' || /^\/(loans|planned|settings)/.test(pathname) ? 'fab-hidden' : ''}`} onClick={openQA} aria-label={t('quickAdd')}>
         <Plus size={26} strokeWidth={2.2} />
       </button>
 
