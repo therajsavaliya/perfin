@@ -1,12 +1,15 @@
 // Quick Add: amount → category → Save. Everything else is optional and
 // tucked under "More details".
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Smartphone, Trash2, Wallet } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useFinance } from '../data/store';
 import { useI18n } from '../i18n';
 import { addDays, today } from '../lib/dates';
 import { formatPaise, parseRupeesToPaise } from '../lib/money';
-import type { Category } from '../lib/types';
+import { entryAccounts } from '../lib/entries';
+import type { Category, Transaction } from '../lib/types';
+import { ConfirmSheet } from './LoanForms';
+import { splitSpeech, VoiceButton } from './Voice';
 import { catName, Sheet } from './common';
 import { CategoryIcon } from './icons';
 
@@ -21,17 +24,30 @@ export function QuickAdd({ open, onClose, onSaved, initialKind = 'expense' }: { 
   );
 }
 
-function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg: string) => void }) {
+/** Tap an entry → this sheet: change anything, or delete it. */
+export function EditEntry({ txn, onClose, onSaved }: { txn: Transaction | null; onClose: () => void; onSaved: (msg: string) => void }) {
+  const { t } = useI18n();
+  return (
+    <Sheet open={txn !== null} onClose={onClose} title={t('editEntry')}>
+      {txn && <QuickAddForm key={txn.id} initialKind={txn.type === 'income' ? 'income' : 'expense'} edit={txn} onDone={(m) => { onSaved(m); onClose(); }} />}
+    </Sheet>
+  );
+}
+
+const amountToText = (p: number) => (p % 100 === 0 ? String(p / 100) : (p / 100).toFixed(2));
+
+export function QuickAddForm({ initialKind, onDone, edit, inline = false }: { initialKind: Kind; onDone: (msg: string) => void; edit?: Transaction; inline?: boolean }) {
   const { t, lang } = useI18n();
-  const { data, addTransaction } = useFinance();
+  const { data, addTransaction, updateEntry, deleteEntry } = useFinance();
   const [kind, setKind] = useState<Kind>(initialKind);
-  const [amountText, setAmountText] = useState('');
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [accountId, setAccountId] = useState<string | null>(null);
-  const [date, setDate] = useState(today());
-  const [description, setDescription] = useState('');
-  const [notes, setNotes] = useState('');
-  const [showMore, setShowMore] = useState(false);
+  const [amountText, setAmountText] = useState(edit ? amountToText(edit.amount_paise) : '');
+  const [categoryId, setCategoryId] = useState<string | null>(edit?.category_id ?? null);
+  const [accountId, setAccountId] = useState<string | null>(edit?.account_id ?? null);
+  const [date, setDate] = useState(edit?.occurred_on ?? today());
+  const [description, setDescription] = useState(edit?.description ?? '');
+  const [notes, setNotes] = useState(edit?.notes ?? '');
+  const [showMore, setShowMore] = useState(!!edit?.notes);
+  const [confirmDel, setConfirmDel] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -49,7 +65,7 @@ function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg
       .sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0) || a.sort_order - b.sort_order);
   }, [data, kind]);
 
-  const accounts = data.accounts.filter((a) => !a.is_archived && !a.deleted_at);
+  const accounts = entryAccounts(data);
 
   // Default account: profile default, else most used for this kind, else first.
   const defaultAccount = useMemo(() => {
@@ -73,6 +89,14 @@ function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg
     if (paise === null || !categoryId || !effectiveAccount || saving) return;
     setSaving(true);
     try {
+      if (edit) {
+        await updateEntry({
+          id: edit.id, type: kind, amount_paise: paise, occurred_on: date, account_id: effectiveAccount, category_id: categoryId,
+          description: description.trim() || null, notes: notes.trim() || null,
+        });
+        onDone(`${t('entryUpdated')} · ${formatPaise(paise)}`);
+        return;
+      }
       await addTransaction({
         id: idRef.current,
         type: kind,
@@ -119,7 +143,7 @@ function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg
         <span className="sr">{t('amount')}</span>
         <span className="rupee">₹</span>
         <input
-          autoFocus
+          autoFocus={!inline}
           inputMode="decimal"
           enterKeyHint="done"
           autoComplete="off"
@@ -131,6 +155,19 @@ function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg
         />
       </label>
       {amountError && <p className="field-error">{amountError}</p>}
+
+      <label className="field field-whatfor">
+        <span>{t('whatFor')}</span>
+        <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('whatForPh')} maxLength={200} />
+      </label>
+      <VoiceButton
+        label={t('speak')}
+        onText={(text) => {
+          const { words, amount } = splitSpeech(text);
+          if (words) setDescription(words.slice(0, 200));
+          if (amount && !amountText) setAmountText(amount);
+        }}
+      />
 
       <div className="field-label">{t('category')}</div>
       <div className="cat-grid" role="radiogroup" aria-label={t('category')}>
@@ -150,6 +187,16 @@ function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg
         ))}
       </div>
       {categoryError && <p className="field-error">{categoryError}</p>}
+
+      <div className="field-label">{kind === 'expense' ? t('paidWith') : t('receivedIn')}</div>
+      <div className="chips">
+        {accounts.map((a) => (
+          <button type="button" key={a.id} className={`chip chip-acc ${effectiveAccount === a.id ? 'on' : ''}`} onClick={() => setAccountId(a.id)}>
+            {a.kind === 'upi' ? <Smartphone size={16} /> : <Wallet size={16} />} {a.name}
+          </button>
+        ))}
+      </div>
+      {accountError && <p className="field-error">{accountError}</p>}
 
       <div className="field-label">{t('date')}</div>
       <div className="chips">
@@ -171,19 +218,6 @@ function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg
 
       {showMore && (
         <div className="more">
-          <div className="field-label">{t('account')}</div>
-          <div className="chips">
-            {accounts.map((a) => (
-              <button type="button" key={a.id} className={`chip ${effectiveAccount === a.id ? 'on' : ''}`} onClick={() => setAccountId(a.id)}>
-                {a.name}
-              </button>
-            ))}
-          </div>
-          {accountError && <p className="field-error">{accountError}</p>}
-          <label className="field">
-            <span>{t('description')}</span>
-            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('descriptionPh')} maxLength={200} lang={lang} />
-          </label>
           <label className="field">
             <span>{t('notes')}</span>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('notesPh')} rows={2} maxLength={1000} />
@@ -191,19 +225,29 @@ function QuickAddForm({ initialKind, onDone }: { initialKind: Kind; onDone: (msg
         </div>
       )}
 
-      {!showMore && effectiveAccount && (
-        <p className="qa-hint">
-          {t('account')}: <b>{accounts.find((a) => a.id === effectiveAccount)?.name}</b>
-        </p>
-      )}
-
       {error && <p className="form-error">{error}</p>}
 
-      <div className="qa-footer">
+      <div className={`qa-footer ${inline ? 'static' : ''}`}>
         <button type="submit" className={`btn btn-primary btn-block ${kind}`} disabled={saving}>
-          {saving ? t('saving') : paise ? `${t('save')} ${formatPaise(paise)}` : t('save')}
+          {saving ? t('saving') : edit ? t('saveChanges') : paise ? `${t('save')} ${formatPaise(paise)}` : t('save')}
         </button>
+        {edit && (
+          <button type="button" className="btn btn-soft btn-block btn-del" onClick={() => setConfirmDel(true)}>
+            <Trash2 size={16} /> {t('deleteEntry')}
+          </button>
+        )}
       </div>
+      {edit && (
+        <ConfirmSheet
+          open={confirmDel}
+          onClose={() => setConfirmDel(false)}
+          message={t('confirmDeleteEntry')}
+          onConfirm={async () => {
+            await deleteEntry(edit.id);
+            onDone(t('entryDeleted'));
+          }}
+        />
+      )}
     </form>
   );
 }
