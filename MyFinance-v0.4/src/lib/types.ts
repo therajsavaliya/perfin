@@ -103,6 +103,20 @@ export interface RecurringRule {
   deleted_at: string | null;
 }
 
+/** A note about an expense expected in the future. NOT a transaction. */
+export interface PlannedExpense {
+  id: string;
+  title: string;
+  amount_paise: number;
+  due_on: ISODate;
+  category_id: string | null;
+  notes: string | null;
+  status: 'planned' | 'paid' | 'cancelled';
+  paid_transaction_id: string | null;
+  created_at: string;
+  deleted_at: string | null;
+}
+
 export interface Profile {
   id: string;
   display_name: string | null;
@@ -121,4 +135,5 @@ export interface FinanceData {
   transactions: Transaction[];
   budgets: Budget[];
   recurring: RecurringRule[];
+  planned_expenses: PlannedExpense[];
 }

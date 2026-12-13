@@ -5,6 +5,21 @@ import { today } from './dates';
 import { newId } from './ids';
 import type { Category, FinanceData } from './types';
 
+/** Make sure data saved by an older version has every list (missing → empty). */
+export function withAllFields(d: Partial<FinanceData>): FinanceData {
+  return {
+    profile: d.profile ?? null,
+    accounts: d.accounts ?? [],
+    categories: d.categories ?? [],
+    people: (d.people ?? []).map((p) => ({ ...p, aliases: p.aliases ?? [], created_at: p.created_at ?? new Date().toISOString() })),
+    loans: (d.loans ?? []).map((l) => ({ ...l, notes: l.notes ?? null, created_at: l.created_at ?? new Date().toISOString() })),
+    transactions: d.transactions ?? [],
+    budgets: d.budgets ?? [],
+    recurring: d.recurring ?? [],
+    planned_expenses: d.planned_expenses ?? [],
+  };
+}
+
 const EXPENSE: [string, string, string][] = [
   ['Food', 'ખોરાક', 'food'],
   ['Petrol', 'પેટ્રોલ', 'fuel'],
@@ -43,5 +58,6 @@ export function createInitialData(): FinanceData {
     transactions: [],
     budgets: [],
     recurring: [],
+    planned_expenses: [],
   };
 }
