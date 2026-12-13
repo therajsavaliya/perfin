@@ -1,7 +1,7 @@
 {
   "name": "myfinance",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,8 @@
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "@supabase/supabase-js": "^2.120.0",
+    "html2canvas-pro": "^2.6.6",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
