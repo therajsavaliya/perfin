@@ -450,3 +450,35 @@ main {
 .error-banner { background: var(--red-soft); color: var(--red); }
 .sync-line { margin-top: 8px; font-weight: 650; }
 .muted-link { color: var(--muted); }
+
+/* ---------- v0.5: planned expenses, balance, reports, categories ---------- */
+.plan-empty { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: var(--fs-sm); padding: 4px 0; }
+.up-icon.plan { background: var(--lilac-soft); color: var(--lilac); }
+.plan-list { list-style: none; margin: 0; padding: 0; }
+.plan-row { display: flex; gap: var(--s3); padding: var(--s3) 0; align-items: flex-start; }
+.plan-row + .plan-row { border-top: 1px solid var(--line); }
+.plan-row.done { opacity: 0.7; align-items: center; }
+.plan-actions { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.chip-pay { gap: 6px; min-height: 36px; padding: 0 12px; color: var(--green); border-color: var(--sage-300); background: var(--green-soft); }
+.bal-total { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--s3); }
+.bal-total b { font-size: var(--fs-xl); font-weight: 750; letter-spacing: -0.02em; }
+.bal-list { list-style: none; margin: 0; padding: 0; }
+.bal-list li { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.bal-list li b { font-weight: 700; }
+.bal-net { font-weight: 700; }
+.check-row { display: flex; align-items: center; gap: 10px; margin: var(--s3) 0 var(--s2); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); min-height: 40px; }
+.check-row input { width: 20px; height: 20px; accent-color: var(--green); }
+.settings-links { list-style: none; margin: 0; padding: 0; }
+.settings-links li + li { border-top: 1px solid var(--line); }
+.settings-links a { display: flex; align-items: center; gap: 12px; padding: 12px 0; color: var(--ink); font-weight: 600; }
+.settings-links a span { flex: 1; }
+.cat-edit-list { list-style: none; margin: 0; padding: 0; }
+.cat-edit-list li { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+.cat-edit-list li + li { border-top: 1px solid var(--line); }
+.cat-edit-list .txn-main { margin-left: 6px; }
+.cat-edit-list button:disabled { opacity: 0.25; }
+.cat-preview { display: flex; justify-content: center; padding: 6px 0 2px; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+.icon-pick { display: grid; place-items: center; height: 52px; border-radius: 14px; border: 1px solid transparent; }
+.icon-pick.on { border-color: var(--green); background: var(--mint-50); }
+.brand-mark { background: #fff; }
