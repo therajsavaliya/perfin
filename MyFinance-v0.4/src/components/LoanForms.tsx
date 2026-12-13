@@ -32,7 +32,7 @@ export function useLoanErrorText() {
   };
 }
 
-function AmountInput({ value, onChange, label, invalid }: { value: string; onChange: (v: string) => void; label: string; invalid?: boolean }) {
+export function AmountInput({ value, onChange, label, invalid }: { value: string; onChange: (v: string) => void; label: string; invalid?: boolean }) {
   return (
     <label className={`amount-field ${invalid ? 'invalid' : ''}`}>
       <span className="sr">{label}</span>
@@ -52,7 +52,7 @@ function AmountInput({ value, onChange, label, invalid }: { value: string; onCha
   );
 }
 
-function AccountChips({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
+export function AccountChips({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
   const { data } = useFinance();
   return (
     <div className="chips">
@@ -67,7 +67,7 @@ function AccountChips({ value, onChange }: { value: string | null; onChange: (id
   );
 }
 
-function defaultAccount(data: ReturnType<typeof useFinance>['data']): string | null {
+export function defaultAccount(data: ReturnType<typeof useFinance>['data']): string | null {
   const live = data.accounts.filter((a) => !a.deleted_at && !a.is_archived);
   const pref = data.profile?.default_expense_account_id;
   return live.find((a) => a.id === pref)?.id ?? live[0]?.id ?? null;
